@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Launcher</title>
+  <style>
+    body {
+      margin: 0;
+      background: #060913;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      width: min(460px, 92vw);
+      background: #0d1528;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+    }
+    input, button {
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    input { background: #060a14; color: #f8fafc; }
+    button {
+      background: #38bdf8;
+      color: #04101f;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+    .status {
+      font-size: 12px;
+      color: #94a3b8;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <form class="card" id="launcher">
+    <h1 style="margin:0;font-size:18px;">Launch Proxy</h1>
+    <input id="endpoint" type="url" value="http://127.0.0.1:8000/proxy.php" required />
+    <button type="submit">Open in about:blank</button>
+    <div class="status" id="status"></div>
+  </form>
+
+  <script>
+    const form = document.getElementById('launcher');
+    const endpoint = document.getElementById('endpoint');
+    const statusEl = document.getElementById('status');
+    const saved = localStorage.getItem('neon_proxy_endpoint');
+    if (saved) endpoint.value = saved;
+
+    function isValidHttpUrl(raw) {
+      try {
+        const parsed = new URL(raw);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function openInAboutBlank(targetUrl) {
+      const win = window.open('about:blank', '_blank');
+      if (!win) {
+        statusEl.textContent = 'Popup blocked—allow popups for this page to open about:blank.';
+        return;
+      }
+
+      const doc = win.document;
+      doc.open();
+      doc.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Loading...</title>
+  <style>
+    html, body, iframe {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #060913;
+    }
+  </style>
+</head>
+<body>
+  <iframe referrerpolicy="no-referrer"></iframe>
+</body>
+</html>`);
+      doc.close();
+
+      const frame = doc.querySelector('iframe');
+      if (frame) {
+        frame.src = targetUrl;
+      }
+      statusEl.textContent = 'Opened in about:blank.';
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const url = endpoint.value.trim();
+      if (!isValidHttpUrl(url)) {
+        statusEl.textContent = 'Enter a valid http:// or https:// URL.';
+        return;
+      }
+      localStorage.setItem('neon_proxy_endpoint', url);
+      openInAboutBlank(url);
+    });
+  </script>
+</body>
+</html>
